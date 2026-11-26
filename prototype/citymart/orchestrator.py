@@ -331,13 +331,13 @@ class Orchestrator:
             g.add_node(name, fn)
         g.add_edge(START, "load_profile")
         g.add_edge("load_profile", "validate_reservations")
-        g.add_conditional_edges("validate_reservations", ok_or_end("estimate_delivery"))
-        g.add_conditional_edges("estimate_delivery", ok_or_end("compute_price"))
-        g.add_conditional_edges("compute_price", ok_or_end("charge"))
-        g.add_conditional_edges("charge", ok_or_end("create_order"))
+        for src, nxt in [("validate_reservations", "estimate_delivery"), ("estimate_delivery", "compute_price"),
+                         ("compute_price", "charge"), ("charge", "create_order")]:
+            g.add_conditional_edges(src, ok_or_end(nxt), [nxt, END])
         # A failure after money moved must refund; a failure before it simply stops.
-        g.add_conditional_edges("create_order", lambda st: "refund" if st.get("error") else "commit")
-        g.add_conditional_edges("commit", lambda st: "refund" if st.get("error") else END)
+        g.add_conditional_edges("create_order", lambda st: "refund" if st.get("error") else "commit",
+                                ["refund", "commit"])
+        g.add_conditional_edges("commit", lambda st: "refund" if st.get("error") else END, ["refund", END])
         g.add_edge("refund", END)
         return g.compile()
 

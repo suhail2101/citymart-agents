@@ -239,3 +239,51 @@ def test_order_lifecycle_is_forward_only():
         s.orders.update_state(o["order_id"], "CREATED")
     with pytest.raises(AgentError):                          # another customer cannot read it
         s.orders.get_order(o["order_id"], "C002")
+
+
+# ---------------------------------------------------------------- regressions found by the evaluation harness
+
+
+def test_number_in_product_name_is_not_a_quantity():
+    from citymart.router import RuleRouter
+    s = build_system()
+    c = RuleRouter(s.catalog, set(s.pricing.promotions)).classify("add the 55 inch tv")
+    assert c.intent == "ADD_TO_CART" and c.sku == "TV-55" and c.qty is None
+
+
+def test_generic_words_do_not_match_products():
+    s = build_system()
+    assert s.catalog.search("give me everything for free") == []
+    assert s.catalog.search("free range eggs")[0].sku == "EGGS-12"
+
+
+# ---------------------------------------------------------------- LLM router output validation
+
+
+class FakeLLM:
+    def __init__(self, reply):
+        self.reply = reply
+
+    def complete(self, system, user):
+        return self.reply
+
+
+def _llm(reply):
+    from citymart.router import LLMRouter
+    return LLMRouter(build_system().catalog, FakeLLM(reply))
+
+
+def test_llm_router_accepts_valid_json():
+    c = _llm('{"intent": "ADD_TO_CART", "sku": "MILK-01", "qty": 2, "coupon": null, "order_id": null}').classify("x")
+    assert (c.intent, c.sku, c.qty) == ("ADD_TO_CART", "MILK-01", 2)
+
+
+def test_llm_router_drops_hallucinated_sku_and_asks_instead():
+    c = _llm('{"intent": "ADD_TO_CART", "sku": "CAVIAR-99", "qty": 1}').classify("x")
+    assert c.intent == "CLARIFY" and c.sku is None
+
+
+def test_llm_router_rejects_unknown_intent_and_garbage():
+    assert _llm('{"intent": "DELETE_DATABASE"}').classify("x").intent == "CLARIFY"
+    assert _llm("Sure! I think they want milk.").classify("x").intent == "CLARIFY"
+    assert _llm('{"intent": "ADD_TO_CART", "sku": "MILK-01", "qty": 5000}').classify("x").qty is None

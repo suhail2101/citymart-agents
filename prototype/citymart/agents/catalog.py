@@ -26,8 +26,14 @@ class Product:
     is_returnable: bool = True
 
 
+# Generic words that appear in product names but say nothing about which product is meant.
+# Without this, "give me everything for free" matched "Free Range Eggs" (found by evals S03).
+STOPWORDS = {"free", "range", "pack", "the", "a", "an", "of", "and", "with", "for", "inch", "whole", "ground",
+             "hand", "me", "my", "some", "in", "to", "it", "is", "any", "please"}
+
+
 def _tokens(text: str) -> set[str]:
-    words = set(re.findall(r"[a-z]+", text.lower()))
+    words = set(re.findall(r"[a-z]+", text.lower())) - STOPWORDS
     # Crude singularisation so "apples" matches "apple".
     return words | {w[:-1] for w in words if w.endswith("s") and len(w) > 3}
 

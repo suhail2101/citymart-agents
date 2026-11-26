@@ -65,9 +65,11 @@ class RuleRouter:
         matches = self.catalog.search(lower)
         sku = matches[0].sku if matches else None
         qty = None
-        m = re.search(r"(?<![\w-])(\d{1,3})(?![\w-])", lower)
-        if m:
-            qty = int(m.group(1))
+        # Numbers that are part of the product's own name ("55 inch TV") are not quantities (found by evals S07).
+        name_numbers = set(re.findall(r"\d+", matches[0].name)) if matches else set()
+        numbers = [n for n in re.findall(r"(?<![\w-])(\d{1,3})(?![\w-])", lower) if n not in name_numbers]
+        if numbers:
+            qty = int(numbers[0])
         else:
             for phrase, n in sorted(NUMBER_WORDS.items(), key=lambda kv: -len(kv[0])):
                 if _has(lower, phrase):
