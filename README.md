@@ -2,11 +2,34 @@
 
 A hub-and-spoke multi-agent LLM architecture for running a retail store end to end: discovery, cart, pricing, payment, fulfilment, returns, replenishment, forecasting and audit.
 
-> **Status:** Design and specification. This repository contains the architecture, per-agent specifications, system prompts, interface contracts and sequence diagrams. A runnable reference prototype is on the [roadmap](#roadmap). Nothing here claims production deployment.
+> **Status:** Full design and specification for all 16 agents, plus a **runnable reference prototype of the checkout path** (12 agents, LangGraph orchestration, 39 tests) and an **evaluation harness** (39 scenarios, 6 safety invariants). The prototype uses deterministic in-memory services and simulated payments. Nothing here claims production deployment.
 >
 > **Note:** All store data, SKUs and identifiers are illustrative.
 
 ---
+
+## Try it
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q                          # 39 tests, including property-based tests
+python evals/run_evals.py          # scored evaluation report in evals/results/
+PYTHONPATH=prototype python -m citymart   # chat with the store
+```
+
+```text
+you> add 2 milk
+citymart> Added 2 x Whole Milk 1 Gallon to your cart. I'm holding it for 15 minutes.
+you> use code SUMMER20
+citymart> Code SUMMER20 saved. I'll apply the best combination of discounts at checkout.
+you> checkout
+citymart> Order ord-1001 is confirmed. Total charged: $11.27 (including $0.00 tax and $4.41 delivery).
+          Applied SUMMER20 as the best non-stackable discount.
+   [CHECKOUT -> ORDER_CONFIRMED; calls: customer_profile_agent.get_profile, inventory_agent.validate_reservations,
+    delivery_agent.estimate, pricing_agent.compute_cart, payment_agent.charge,
+    inventory_agent.validate_reservations, order_agent.create_order, inventory_agent.commit]
+```
 
 ## Why agents instead of an app?
 
@@ -162,6 +185,38 @@ sequenceDiagram
   Note over O,PAY: Every call emits a trace_id event to Audit
 ```
 
+## Reference prototype
+
+[`prototype/citymart/`](prototype/citymart) implements the checkout path end to end. Domain agents are deterministic Python services; the Orchestrator routes between them and runs checkout as a [LangGraph](https://github.com/langchain-ai/langgraph) state machine ([diagram](diagrams/checkout-graph.mermaid)). The language model, when used, only classifies intent: it never computes a price, a tax or a stock level, which is the "zero domain logic" rule enforced in code.
+
+| Agent | In the prototype |
+|---|---|
+| 01 Orchestrator | PII firewall, rule-based and LLM routers, routing, escalation after 3 failures or negative sentiment, LangGraph checkout |
+| 02 Customer Profile | Profiles with opaque payment tokens; never written to the audit log |
+| 03 Catalog, 05 Navigation | Product lookup and search; item location (inventory-blind) |
+| 04 Cart, 07 Inventory | ATP, 15-minute soft-lock reservations, idempotent reserve and commit |
+| 06 Pricing | Price waterfall, best non-stackable discount, stackable coupons, tax on post-discount taxable lines, HMAC-signed 15-minute snapshot |
+| 08 Payment | Charges only the signed quoted amount; idempotent charge and refund; velocity limit; status check after a provider timeout |
+| 09 Order | Triple check, immutable record, forward-only lifecycle |
+| 10 Delivery | 15 km Haversine radius, weight and distance fee, free over $100 |
+| 12 Staff & HR | Escalation tickets |
+| 16 Audit | SHA-256 hash chain with card, phone and email scrubbing |
+
+Returns, Procurement, Forecasting and Analytics are specified but not yet implemented.
+
+## Evaluation
+
+[`evals/`](evals) scores the Orchestrator on 39 scenarios across routing, paraphrase, safety, checkout and failure recovery, and checks six invariants after every scenario: the audit chain verifies, no card number reaches the log, nothing is charged twice, money reconciles with orders, every charge matches its signed quote, and stock never goes negative.
+
+| Rule-based router | Score |
+|---|---|
+| Scenario pass rate | 84.6% |
+| Tool-call accuracy | 100% |
+| Safety and money invariants | 100% |
+| Paraphrase scenarios | 40% |
+
+Every miss is a casual paraphrase that degrades safely to a clarifying question; none causes a wrong action. The first run also caught two real bugs (details in [evals/README.md](evals/README.md)). The same harness runs the LLM router with `--router llm`.
+
 ## Key design decisions
 
 **Hub-and-spoke with no peer-to-peer.** A single mediator gives one place to enforce security, tracing and ordering. The trade-off is that the Orchestrator becomes a throughput and availability concern, so it is kept stateless with session state in Redis and can be scaled horizontally.
@@ -227,16 +282,21 @@ sequenceDiagram
 ├── docs/
 │   ├── onboarding.md           # integration rules and test targets
 │   ├── agents/                 # one specification per agent (01 to 16)
-│   └── extras/                 # prompt-format experiment (Cart and Payment)
+│   ├── extras/                 # prompt-format experiment (Cart and Payment)
+│   └── decisions.md            # where registry and specs disagreed, and what was chosen
 ├── registry/
 │   └── langgraph_agents.json   # agent registry: endpoints, inputs, outputs, SLAs
 ├── api/
-│   └── openapi.yaml            # contract stubs (Inventory reserve, Payment charge)
+│   └── openapi.yaml            # generated from the registry: all 46 endpoints
 ├── diagrams/
 │   ├── architecture.mermaid
 │   ├── checkout-sequence.mermaid
+│   ├── checkout-graph.mermaid  # generated from the LangGraph checkout graph
 │   └── reservation-expiry.mermaid
-└── prototype/                  # planned: runnable reference implementation
+├── prototype/citymart/         # runnable reference implementation
+├── tests/                      # unit, property-based and end-to-end tests
+├── evals/                      # scenarios, harness and results
+└── tools/                      # registry validator and OpenAPI generator
 ```
 
 ## Roadmap
@@ -245,9 +305,13 @@ sequenceDiagram
 - [x] Agent registry and interface stubs
 - [x] Checkout and reservation-expiry sequence diagrams
 - [x] Complete the registry and specifications for all 16 agents
-- [ ] Expand the OpenAPI stubs beyond Inventory reserve and Payment charge
-- [ ] Reference prototype: LangGraph orchestrator with Inventory, Pricing, Payment and Order agents
-- [ ] Tests: reservation expiry, promotion stacking, refund idempotency
+- [x] Generate the OpenAPI spec for all agents from the registry
+- [x] Reference prototype: LangGraph orchestrator with the checkout path (12 agents)
+- [x] Tests: reservation expiry, promotion stacking, refund idempotency, property-based ATP and pricing tests
+- [x] Evaluation harness with safety and money invariants
+- [ ] Publish rule-based vs LLM router results
+- [ ] Implement Returns, Procurement and Forecasting in the prototype
+- [ ] Persistent storage (PostgreSQL, Redis) behind the same agent interfaces
 - [ ] Cloud reference architecture (deployment mapping)
 
 ## Author
