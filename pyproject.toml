@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "citymart"
+version = "0.2.0"
+description = "Reference prototype of the CityMart multi-agent retail checkout"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Suhail Ahmad Khan" }]
+requires-python = ">=3.10"
+dependencies = ["langgraph>=0.2", "pyyaml>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "hypothesis>=6.0"]
+llm = ["anthropic>=0.40"]
+
+[tool.setuptools.packages.find]
+where = ["prototype"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["prototype", "."]
