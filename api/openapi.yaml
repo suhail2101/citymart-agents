@@ -1,11 +1,51 @@
-openapi: 3.0.1
+openapi: 3.0.3
 info:
-  title: CityMart Core Agents (Stub)
-  version: 0.1.0
+  title: CityMart Agent Interfaces
+  version: 0.2.0
+  description: Generated from registry/langgraph_agents.json by tools/generate_openapi.py. Do not edit by hand.
+    All calls are brokered by the Orchestrator; agents never call each other directly.
+tags:
+- name: orchestrator
+  description: 'Orchestrator: Master Coordinator / Router'
+- name: customer_profile_agent
+  description: 'Customer Profile Agent (CPA): Identity & Loyalty Authority'
+- name: catalog_agent
+  description: 'Catalog Agent: Product Truth'
+- name: cart_agent
+  description: 'Cart Agent: Session Basket'
+- name: navigation_agent
+  description: 'Navigation Agent: In-Store Wayfinding'
+- name: pricing_agent
+  description: 'Pricing Agent: Valuation Authority'
+- name: inventory_agent
+  description: 'Inventory Agent: Warehouse Authority'
+- name: payment_agent
+  description: 'Payment Agent: Transactor'
+- name: order_agent
+  description: 'Order Agent: Lifecycle Manager'
+- name: delivery_agent
+  description: 'Delivery Agent: Logistics Authority'
+- name: returns_agent
+  description: 'Returns Agent: Reverse Logistics'
+- name: staff_hr_agent
+  description: 'Staff & HR Agent: Workforce Authority'
+- name: procurement_agent
+  description: 'Procurement Agent: Buyer'
+- name: forecasting_agent
+  description: 'Forecasting Agent: Demand Predictor'
+- name: analytics_agent
+  description: 'Analytics Agent: Reporting and Business Intelligence'
+- name: audit_agent
+  description: 'Audit Agent: Black Box Recorder'
 paths:
-  /payment/charge:
+  /orchestrator/intent:
     post:
-      summary: Charge a payment
+      tags:
+      - orchestrator
+      operationId: orchestrator__intent_infer
+      summary: 'Orchestrator: intent infer'
+      description: 'Performs the 5-stage pipeline: intake, validation, delegation, synthesis, reporting. Ensures
+        reservation reconciliation (validate_reservations) immediately prior to monetary operations.'
       requestBody:
         required: true
         content:
@@ -13,16 +53,1017 @@ paths:
             schema:
               type: object
               properties:
-                order_id: { type: string }
-                amount: { type: number }
-                payment_token: { type: string }
-                idempotency_key: { type: string }
+                trace_id:
+                  type: string
+                session_id:
+                  type: string
+                user_text:
+                  type: string
+                device_type:
+                  type: string
+                agent_alerts:
+                  type: string
+                management_commands:
+                  type: string
+              required:
+              - trace_id
+              - session_id
+              - user_text
+              - device_type
       responses:
         '200':
-          description: success
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_reply:
+                    type: string
+                  agent_delegation:
+                    type: string
+                  escalation_ticket:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: orchestrator
+      x-sla-ms: 200
+  /orchestrator/delegate:
+    post:
+      tags:
+      - orchestrator
+      operationId: orchestrator__delegate
+      summary: 'Orchestrator: delegate'
+      description: 'Performs the 5-stage pipeline: intake, validation, delegation, synthesis, reporting. Ensures
+        reservation reconciliation (validate_reservations) immediately prior to monetary operations.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trace_id:
+                  type: string
+                session_id:
+                  type: string
+                user_text:
+                  type: string
+                device_type:
+                  type: string
+                agent_alerts:
+                  type: string
+                management_commands:
+                  type: string
+              required:
+              - trace_id
+              - session_id
+              - user_text
+              - device_type
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_reply:
+                    type: string
+                  agent_delegation:
+                    type: string
+                  escalation_ticket:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: orchestrator
+      x-sla-ms: 200
+  /orchestrator/trace:
+    post:
+      tags:
+      - orchestrator
+      operationId: orchestrator__trace_log
+      summary: 'Orchestrator: trace log'
+      description: 'Performs the 5-stage pipeline: intake, validation, delegation, synthesis, reporting. Ensures
+        reservation reconciliation (validate_reservations) immediately prior to monetary operations.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trace_id:
+                  type: string
+                session_id:
+                  type: string
+                user_text:
+                  type: string
+                device_type:
+                  type: string
+                agent_alerts:
+                  type: string
+                management_commands:
+                  type: string
+              required:
+              - trace_id
+              - session_id
+              - user_text
+              - device_type
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_reply:
+                    type: string
+                  agent_delegation:
+                    type: string
+                  escalation_ticket:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: orchestrator
+      x-sla-ms: 200
+  /cpa/get:
+    post:
+      tags:
+      - customer_profile_agent
+      operationId: customer_profile_agent__get_profile
+      summary: 'Customer Profile Agent (CPA): get profile'
+      description: Never return raw PANs. If purge requested, cascade anonymize events to other agents.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                auth_token:
+                  type: string
+              required:
+              - customer_id
+              - auth_token
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  loyalty_tier:
+                    type: string
+                  kyc_status:
+                    type: string
+                  preferred_store:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: customer_profile_agent
+      x-sla-ms: 200
+  /cpa/update:
+    post:
+      tags:
+      - customer_profile_agent
+      operationId: customer_profile_agent__update_profile
+      summary: 'Customer Profile Agent (CPA): update profile'
+      description: Never return raw PANs. If purge requested, cascade anonymize events to other agents.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                auth_token:
+                  type: string
+              required:
+              - customer_id
+              - auth_token
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  loyalty_tier:
+                    type: string
+                  kyc_status:
+                    type: string
+                  preferred_store:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: customer_profile_agent
+      x-sla-ms: 200
+  /catalog/sku:
+    post:
+      tags:
+      - catalog_agent
+      operationId: catalog_agent__get_sku
+      summary: 'Catalog Agent: get sku'
+      description: Used by Inventory for location mapping and by Returns Agent to enforce non-returnable categories.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent:
+                  type: string
+                query_string:
+                  type: string
+                user_constraints:
+                  type: string
+                limit:
+                  type: integer
+                  minimum: 1
+                sku_id:
+                  type: string
+              required:
+              - intent
+              - query_string
+              - sku_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sku_id:
+                    type: string
+                  is_returnable:
+                    type: boolean
+                  tax_code:
+                    type: string
+                  attributes:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: catalog_agent
+      x-sla-ms: 150
+  /catalog/search:
+    post:
+      tags:
+      - catalog_agent
+      operationId: catalog_agent__search
+      summary: 'Catalog Agent: search'
+      description: Used by Inventory for location mapping and by Returns Agent to enforce non-returnable categories.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent:
+                  type: string
+                query_string:
+                  type: string
+                user_constraints:
+                  type: string
+                limit:
+                  type: integer
+                  minimum: 1
+                sku_id:
+                  type: string
+              required:
+              - intent
+              - query_string
+              - sku_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sku_id:
+                    type: string
+                  is_returnable:
+                    type: boolean
+                  tax_code:
+                    type: string
+                  attributes:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: catalog_agent
+      x-sla-ms: 150
+  /cart/add:
+    post:
+      tags:
+      - cart_agent
+      operationId: cart_agent__add_item
+      summary: 'Cart Agent: add item'
+      description: Cart must call inventory.validate_reservations through Orchestrator before any price computation
+        or payment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                session_id:
+                  type: string
+                sku_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+              required:
+              - session_id
+              - sku_id
+              - qty
+              - idempotency_key
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cart_snapshot:
+                    type: string
+                  reservation_ids:
+                    type: array
+                    items: &id001
+                      type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: cart_agent
+      x-sla-ms: 100
+      x-idempotent: true
+  /cart/get:
+    post:
+      tags:
+      - cart_agent
+      operationId: cart_agent__get_cart
+      summary: 'Cart Agent: get cart'
+      description: Cart must call inventory.validate_reservations through Orchestrator before any price computation
+        or payment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                session_id:
+                  type: string
+                sku_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+              required:
+              - session_id
+              - sku_id
+              - qty
+              - idempotency_key
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cart_snapshot:
+                    type: string
+                  reservation_ids:
+                    type: array
+                    items: *id001
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: cart_agent
+      x-sla-ms: 100
+      x-idempotent: true
+  /cart/remove:
+    post:
+      tags:
+      - cart_agent
+      operationId: cart_agent__remove_item
+      summary: 'Cart Agent: remove item'
+      description: Cart must call inventory.validate_reservations through Orchestrator before any price computation
+        or payment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                session_id:
+                  type: string
+                sku_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+              required:
+              - session_id
+              - sku_id
+              - qty
+              - idempotency_key
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cart_snapshot:
+                    type: string
+                  reservation_ids:
+                    type: array
+                    items: *id001
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: cart_agent
+      x-sla-ms: 100
+      x-idempotent: true
+  /cart/validate_reservations:
+    post:
+      tags:
+      - cart_agent
+      operationId: cart_agent__validate_reservations
+      summary: 'Cart Agent: validate reservations'
+      description: Cart must call inventory.validate_reservations through Orchestrator before any price computation
+        or payment.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                session_id:
+                  type: string
+                sku_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+              required:
+              - session_id
+              - sku_id
+              - qty
+              - idempotency_key
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cart_snapshot:
+                    type: string
+                  reservation_ids:
+                    type: array
+                    items: *id001
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: cart_agent
+      x-sla-ms: 100
+      x-idempotent: true
+  /nav/locate:
+    post:
+      tags:
+      - navigation_agent
+      operationId: navigation_agent__locate_sku
+      summary: 'Navigation Agent: locate sku'
+      description: Read-only access to Catalog for product dimensions and handling requirements. Never calls Inventory;
+        the Orchestrator combines location with stock status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent:
+                  type: string
+                target_skus:
+                  type: array
+                  items: &id002
+                    type: string
+                store_id:
+                  type: string
+                current_location:
+                  type: string
+                user_role:
+                  type: string
+                accessibility_flag:
+                  type: boolean
+              required:
+              - intent
+              - target_skus
+              - store_id
+              - user_role
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  total_distance_meters:
+                    type: number
+                  estimated_time_seconds:
+                    type: integer
+                  optimized_path:
+                    type: string
+                  map_overlay_url:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: navigation_agent
+      x-sla-ms: &id003
+        read: 200
+      x-error-codes: &id004
+      - NOT_FOUND
+      - INVALID_LOCATION
+      - UNROUTABLE
+      - SYSTEM_ERROR
+  /nav/route:
+    post:
+      tags:
+      - navigation_agent
+      operationId: navigation_agent__find_route
+      summary: 'Navigation Agent: find route'
+      description: Read-only access to Catalog for product dimensions and handling requirements. Never calls Inventory;
+        the Orchestrator combines location with stock status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent:
+                  type: string
+                target_skus:
+                  type: array
+                  items: *id002
+                store_id:
+                  type: string
+                current_location:
+                  type: string
+                user_role:
+                  type: string
+                accessibility_flag:
+                  type: boolean
+              required:
+              - intent
+              - target_skus
+              - store_id
+              - user_role
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  total_distance_meters:
+                    type: number
+                  estimated_time_seconds:
+                    type: integer
+                  optimized_path:
+                    type: string
+                  map_overlay_url:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: navigation_agent
+      x-sla-ms: *id003
+      x-error-codes: *id004
+  /nav/picklist:
+    post:
+      tags:
+      - navigation_agent
+      operationId: navigation_agent__optimize_picklist
+      summary: 'Navigation Agent: optimize picklist'
+      description: Read-only access to Catalog for product dimensions and handling requirements. Never calls Inventory;
+        the Orchestrator combines location with stock status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent:
+                  type: string
+                target_skus:
+                  type: array
+                  items: *id002
+                store_id:
+                  type: string
+                current_location:
+                  type: string
+                user_role:
+                  type: string
+                accessibility_flag:
+                  type: boolean
+              required:
+              - intent
+              - target_skus
+              - store_id
+              - user_role
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  total_distance_meters:
+                    type: number
+                  estimated_time_seconds:
+                    type: integer
+                  optimized_path:
+                    type: string
+                  map_overlay_url:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: navigation_agent
+      x-sla-ms: *id003
+      x-error-codes: *id004
+  /pricing/compute:
+    post:
+      tags:
+      - pricing_agent
+      operationId: pricing_agent__compute_cart
+      summary: 'Pricing Agent: compute cart'
+      description: Pricing Agent must be called after reservation validation and *after* Delivery Agent returns
+        delivery_fee (so Payment amount matches). Payment Agent SHOULD validate amount against Pricing Agent snapshot
+        (not Order Agent).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_items:
+                  type: array
+                  items: &id005
+                    $ref: '#/components/schemas/LineItem'
+                customer_id:
+                  type: string
+                geo_location:
+                  type: string
+                applied_coupons:
+                  type: array
+                  items: &id006
+                    type: string
+                delivery_fee:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+              required:
+              - cart_items
+              - customer_id
+              - geo_location
+              - applied_coupons
+              - delivery_fee
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cart_total:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+                  breakdown:
+                    type: object
+                    additionalProperties: true
+                  price_version_id:
+                    type: string
+                  requires_approval:
+                    type: boolean
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: pricing_agent
+      x-sla-ms: 200
+  /pricing/coupon:
+    post:
+      tags:
+      - pricing_agent
+      operationId: pricing_agent__validate_coupon
+      summary: 'Pricing Agent: validate coupon'
+      description: Pricing Agent must be called after reservation validation and *after* Delivery Agent returns
+        delivery_fee (so Payment amount matches). Payment Agent SHOULD validate amount against Pricing Agent snapshot
+        (not Order Agent).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_items:
+                  type: array
+                  items: *id005
+                customer_id:
+                  type: string
+                geo_location:
+                  type: string
+                applied_coupons:
+                  type: array
+                  items: *id006
+                delivery_fee:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+              required:
+              - cart_items
+              - customer_id
+              - geo_location
+              - applied_coupons
+              - delivery_fee
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cart_total:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+                  breakdown:
+                    type: object
+                    additionalProperties: true
+                  price_version_id:
+                    type: string
+                  requires_approval:
+                    type: boolean
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: pricing_agent
+      x-sla-ms: 200
+  /pricing/override:
+    post:
+      tags:
+      - pricing_agent
+      operationId: pricing_agent__override_price
+      summary: 'Pricing Agent: override price'
+      description: Pricing Agent must be called after reservation validation and *after* Delivery Agent returns
+        delivery_fee (so Payment amount matches). Payment Agent SHOULD validate amount against Pricing Agent snapshot
+        (not Order Agent).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cart_items:
+                  type: array
+                  items: *id005
+                customer_id:
+                  type: string
+                geo_location:
+                  type: string
+                applied_coupons:
+                  type: array
+                  items: *id006
+                delivery_fee:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+              required:
+              - cart_items
+              - customer_id
+              - geo_location
+              - applied_coupons
+              - delivery_fee
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cart_total:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+                  breakdown:
+                    type: object
+                    additionalProperties: true
+                  price_version_id:
+                    type: string
+                  requires_approval:
+                    type: boolean
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: pricing_agent
+      x-sla-ms: 200
+  /inv/check:
+    post:
+      tags:
+      - inventory_agent
+      operationId: inventory_agent__check_availability
+      summary: 'Inventory Agent: check availability'
+      description: Supports push notifications to Cart Agent or Orchestrator on reservation expiration; provide
+        validate_reservations(session_id) endpoint per reconciliation requirement.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                store_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                session_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                reservation_ids:
+                  type: array
+                  items: *id001
+              required:
+              - sku_id
+              - store_id
+              - qty
+              - session_id
+              - idempotency_key
+              - reservation_ids
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  available_qty:
+                    type: integer
+                  reservation_id:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: inventory_agent
+      x-sla-ms: &id007
+        read: 200
+        write: 500
+      x-error-codes: &id008
+      - NOT_FOUND
+      - OUT_OF_STOCK
+      - CONFLICT
+      - RESERVATION_EXPIRED
+      - SYSTEM_ERROR
+      x-idempotent: true
   /inv/reserve:
     post:
-      summary: Reserve inventory
+      tags:
+      - inventory_agent
+      operationId: inventory_agent__reserve
+      summary: 'Inventory Agent: reserve'
+      description: Supports push notifications to Cart Agent or Orchestrator on reservation expiration; provide
+        validate_reservations(session_id) endpoint per reconciliation requirement.
       requestBody:
         required: true
         content:
@@ -30,11 +1071,1611 @@ paths:
             schema:
               type: object
               properties:
-                sku_id: { type: string }
-                store_id: { type: string }
-                qty: { type: integer }
-                session_id: { type: string }
-                idempotency_key: { type: string }
+                sku_id:
+                  type: string
+                store_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                session_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                reservation_ids:
+                  type: array
+                  items: *id001
+              required:
+              - sku_id
+              - store_id
+              - qty
+              - session_id
+              - idempotency_key
+              - reservation_ids
       responses:
         '200':
-          description: reserved
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  available_qty:
+                    type: integer
+                  reservation_id:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: inventory_agent
+      x-sla-ms: *id007
+      x-error-codes: *id008
+      x-idempotent: true
+  /inv/release:
+    post:
+      tags:
+      - inventory_agent
+      operationId: inventory_agent__release
+      summary: 'Inventory Agent: release'
+      description: Supports push notifications to Cart Agent or Orchestrator on reservation expiration; provide
+        validate_reservations(session_id) endpoint per reconciliation requirement.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                store_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                session_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                reservation_ids:
+                  type: array
+                  items: *id001
+              required:
+              - sku_id
+              - store_id
+              - qty
+              - session_id
+              - idempotency_key
+              - reservation_ids
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  available_qty:
+                    type: integer
+                  reservation_id:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: inventory_agent
+      x-sla-ms: *id007
+      x-error-codes: *id008
+      x-idempotent: true
+  /inv/commit:
+    post:
+      tags:
+      - inventory_agent
+      operationId: inventory_agent__commit
+      summary: 'Inventory Agent: commit'
+      description: Supports push notifications to Cart Agent or Orchestrator on reservation expiration; provide
+        validate_reservations(session_id) endpoint per reconciliation requirement.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                store_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                session_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                reservation_ids:
+                  type: array
+                  items: *id001
+              required:
+              - sku_id
+              - store_id
+              - qty
+              - session_id
+              - idempotency_key
+              - reservation_ids
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  available_qty:
+                    type: integer
+                  reservation_id:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: inventory_agent
+      x-sla-ms: *id007
+      x-error-codes: *id008
+      x-idempotent: true
+  /inv/validate:
+    post:
+      tags:
+      - inventory_agent
+      operationId: inventory_agent__validate_reservations
+      summary: 'Inventory Agent: validate reservations'
+      description: Supports push notifications to Cart Agent or Orchestrator on reservation expiration; provide
+        validate_reservations(session_id) endpoint per reconciliation requirement.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                store_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                session_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                reservation_ids:
+                  type: array
+                  items: *id001
+              required:
+              - sku_id
+              - store_id
+              - qty
+              - session_id
+              - idempotency_key
+              - reservation_ids
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  available_qty:
+                    type: integer
+                  reservation_id:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: inventory_agent
+      x-sla-ms: *id007
+      x-error-codes: *id008
+      x-idempotent: true
+  /payment/charge:
+    post:
+      tags:
+      - payment_agent
+      operationId: payment_agent__charge
+      summary: 'Payment Agent: charge'
+      description: Payment Agent must never read order totals from Order Agent pre-creation; it verifies via Pricing
+        Agent. On timeouts, orchestrator must check idempotency status before re-asking user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                amount:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+                price_version_id:
+                  type: string
+                payment_token:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                customer_id:
+                  type: string
+              required:
+              - order_id
+              - amount
+              - price_version_id
+              - payment_token
+              - idempotency_key
+              - customer_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tx_id:
+                    type: string
+                  status:
+                    type: string
+                  gateway_ref:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: payment_agent
+      x-sla-ms: 5000
+      x-idempotent: true
+  /payment/refund:
+    post:
+      tags:
+      - payment_agent
+      operationId: payment_agent__refund
+      summary: 'Payment Agent: refund'
+      description: Payment Agent must never read order totals from Order Agent pre-creation; it verifies via Pricing
+        Agent. On timeouts, orchestrator must check idempotency status before re-asking user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                amount:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+                price_version_id:
+                  type: string
+                payment_token:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                customer_id:
+                  type: string
+              required:
+              - order_id
+              - amount
+              - price_version_id
+              - payment_token
+              - idempotency_key
+              - customer_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tx_id:
+                    type: string
+                  status:
+                    type: string
+                  gateway_ref:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: payment_agent
+      x-sla-ms: 5000
+      x-idempotent: true
+  /payment/status:
+    post:
+      tags:
+      - payment_agent
+      operationId: payment_agent__status_by_idempotency
+      summary: 'Payment Agent: status by idempotency'
+      description: Payment Agent must never read order totals from Order Agent pre-creation; it verifies via Pricing
+        Agent. On timeouts, orchestrator must check idempotency status before re-asking user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                amount:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+                price_version_id:
+                  type: string
+                payment_token:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+                customer_id:
+                  type: string
+              required:
+              - order_id
+              - amount
+              - price_version_id
+              - payment_token
+              - idempotency_key
+              - customer_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tx_id:
+                    type: string
+                  status:
+                    type: string
+                  gateway_ref:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: payment_agent
+      x-sla-ms: 5000
+      x-idempotent: true
+  /order/create:
+    post:
+      tags:
+      - order_agent
+      operationId: order_agent__create_order
+      summary: 'Order Agent: create order'
+      description: If reservation expired between payment and order creation, return CONFLICT and instruct Orchestrator
+        to refund via Payment Agent using idempotency_key supplied by Returns/Order flows.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                cart_snapshot:
+                  type: string
+                reservation_ids:
+                  type: array
+                  items: *id001
+                payment_tx_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+              required:
+              - customer_id
+              - cart_snapshot
+              - reservation_ids
+              - payment_tx_id
+              - idempotency_key
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_id:
+                    type: string
+                  picklist_id:
+                    type: string
+                  status:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: order_agent
+      x-sla-ms: &id009
+        write: 1000
+      x-error-codes: &id010
+      - CONFLICT
+      - VALIDATION_ERROR
+      - SYSTEM_ERROR
+      x-idempotent: true
+  /order/update:
+    post:
+      tags:
+      - order_agent
+      operationId: order_agent__update_state
+      summary: 'Order Agent: update state'
+      description: If reservation expired between payment and order creation, return CONFLICT and instruct Orchestrator
+        to refund via Payment Agent using idempotency_key supplied by Returns/Order flows.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                cart_snapshot:
+                  type: string
+                reservation_ids:
+                  type: array
+                  items: *id001
+                payment_tx_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+              required:
+              - customer_id
+              - cart_snapshot
+              - reservation_ids
+              - payment_tx_id
+              - idempotency_key
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_id:
+                    type: string
+                  picklist_id:
+                    type: string
+                  status:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: order_agent
+      x-sla-ms: *id009
+      x-error-codes: *id010
+      x-idempotent: true
+  /order/get:
+    post:
+      tags:
+      - order_agent
+      operationId: order_agent__get_order
+      summary: 'Order Agent: get order'
+      description: If reservation expired between payment and order creation, return CONFLICT and instruct Orchestrator
+        to refund via Payment Agent using idempotency_key supplied by Returns/Order flows.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                cart_snapshot:
+                  type: string
+                reservation_ids:
+                  type: array
+                  items: *id001
+                payment_tx_id:
+                  type: string
+                idempotency_key:
+                  type: string
+                  format: uuid
+                  description: Required on every state-changing call.
+              required:
+              - customer_id
+              - cart_snapshot
+              - reservation_ids
+              - payment_tx_id
+              - idempotency_key
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_id:
+                    type: string
+                  picklist_id:
+                    type: string
+                  status:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: order_agent
+      x-sla-ms: *id009
+      x-error-codes: *id010
+      x-idempotent: true
+  /delivery/estimate:
+    post:
+      tags:
+      - delivery_agent
+      operationId: delivery_agent__estimate
+      summary: 'Delivery Agent: estimate'
+      description: Must return fee before Payment Agent is called so Pricing Agent can include delivery_fee in final
+        amount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                store_id:
+                  type: string
+                target_address:
+                  type: string
+                cart_total_value:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+                order_id:
+                  type: string
+              required:
+              - store_id
+              - target_address
+              - cart_total_value
+              - order_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  serviceable:
+                    type: boolean
+                  distance_km:
+                    type: number
+                  fee:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+                  eta_minutes:
+                    type: integer
+                  tracking_url:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: delivery_agent
+      x-sla-ms: 500
+  /delivery/schedule:
+    post:
+      tags:
+      - delivery_agent
+      operationId: delivery_agent__schedule
+      summary: 'Delivery Agent: schedule'
+      description: Must return fee before Payment Agent is called so Pricing Agent can include delivery_fee in final
+        amount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                store_id:
+                  type: string
+                target_address:
+                  type: string
+                cart_total_value:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+                order_id:
+                  type: string
+              required:
+              - store_id
+              - target_address
+              - cart_total_value
+              - order_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  serviceable:
+                    type: boolean
+                  distance_km:
+                    type: number
+                  fee:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+                  eta_minutes:
+                    type: integer
+                  tracking_url:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: delivery_agent
+      x-sla-ms: 500
+  /delivery/status:
+    post:
+      tags:
+      - delivery_agent
+      operationId: delivery_agent__status
+      summary: 'Delivery Agent: status'
+      description: Must return fee before Payment Agent is called so Pricing Agent can include delivery_fee in final
+        amount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                store_id:
+                  type: string
+                target_address:
+                  type: string
+                cart_total_value:
+                  type: string
+                  pattern: ^-?\d+\.\d{2}$
+                  description: Decimal money, 2 places. Never a float.
+                order_id:
+                  type: string
+              required:
+              - store_id
+              - target_address
+              - cart_total_value
+              - order_id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  serviceable:
+                    type: boolean
+                  distance_km:
+                    type: number
+                  fee:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+                  eta_minutes:
+                    type: integer
+                  tracking_url:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: delivery_agent
+      x-sla-ms: 500
+  /returns/initiate:
+    post:
+      tags:
+      - returns_agent
+      operationId: returns_agent__initiate_return
+      summary: 'Returns Agent: initiate return'
+      description: Refunds use Payment Agent with idempotency_key created by Returns Agent. Manager overrides produce
+        signed audit entries.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                sku_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                manager_override_token:
+                  type: string
+              required:
+              - order_id
+              - sku_id
+              - qty
+              - reason
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rma_id:
+                    type: string
+                  status:
+                    type: string
+                  estimated_refund:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: returns_agent
+      x-sla-ms: 1000
+  /returns/refund:
+    post:
+      tags:
+      - returns_agent
+      operationId: returns_agent__process_refund
+      summary: 'Returns Agent: process refund'
+      description: Refunds use Payment Agent with idempotency_key created by Returns Agent. Manager overrides produce
+        signed audit entries.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                sku_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                manager_override_token:
+                  type: string
+              required:
+              - order_id
+              - sku_id
+              - qty
+              - reason
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rma_id:
+                    type: string
+                  status:
+                    type: string
+                  estimated_refund:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: returns_agent
+      x-sla-ms: 1000
+  /returns/receive:
+    post:
+      tags:
+      - returns_agent
+      operationId: returns_agent__receive_item
+      summary: 'Returns Agent: receive item'
+      description: Refunds use Payment Agent with idempotency_key created by Returns Agent. Manager overrides produce
+        signed audit entries.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: string
+                sku_id:
+                  type: string
+                qty:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                manager_override_token:
+                  type: string
+              required:
+              - order_id
+              - sku_id
+              - qty
+              - reason
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rma_id:
+                    type: string
+                  status:
+                    type: string
+                  estimated_refund:
+                    type: string
+                    pattern: ^-?\d+\.\d{2}$
+                    description: Decimal money, 2 places. Never a float.
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: returns_agent
+      x-sla-ms: 1000
+  /staff/authorize:
+    post:
+      tags:
+      - staff_hr_agent
+      operationId: staff_hr_agent__authorize
+      summary: 'Staff & HR Agent: authorize'
+      description: Override tokens include scope, approver_id, timestamp, and signature. All overrides are logged
+        to Audit Agent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                staff_id:
+                  type: string
+                auth_token:
+                  type: string
+                action:
+                  type: string
+              required:
+              - staff_id
+              - auth_token
+              - action
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  override_signature:
+                    type: string
+                  assignment_id:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: staff_hr_agent
+      x-sla-ms: 500
+  /staff/assign:
+    post:
+      tags:
+      - staff_hr_agent
+      operationId: staff_hr_agent__assign_ticket
+      summary: 'Staff & HR Agent: assign ticket'
+      description: Override tokens include scope, approver_id, timestamp, and signature. All overrides are logged
+        to Audit Agent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                staff_id:
+                  type: string
+                auth_token:
+                  type: string
+                action:
+                  type: string
+              required:
+              - staff_id
+              - auth_token
+              - action
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  override_signature:
+                    type: string
+                  assignment_id:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: staff_hr_agent
+      x-sla-ms: 500
+  /staff/time:
+    post:
+      tags:
+      - staff_hr_agent
+      operationId: staff_hr_agent__time_clock
+      summary: 'Staff & HR Agent: time clock'
+      description: Override tokens include scope, approver_id, timestamp, and signature. All overrides are logged
+        to Audit Agent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                staff_id:
+                  type: string
+                auth_token:
+                  type: string
+                action:
+                  type: string
+              required:
+              - staff_id
+              - auth_token
+              - action
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  override_signature:
+                    type: string
+                  assignment_id:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: staff_hr_agent
+      x-sla-ms: 500
+  /proc/po:
+    post:
+      tags:
+      - procurement_agent
+      operationId: procurement_agent__create_po
+      summary: 'Procurement Agent: create po'
+      description: If budget exceeded, mark PO PENDING_APPROVAL and escalate to Procurement Manager via Staff Agent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                current_on_hand:
+                  type: string
+                rop_trigger_level:
+                  type: string
+                recommended_qty:
+                  type: string
+              required:
+              - sku_id
+              - current_on_hand
+              - rop_trigger_level
+              - recommended_qty
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  po_id:
+                    type: string
+                  eta:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: procurement_agent
+      x-sla-ms: &id011
+        mode: background
+  /proc/ack:
+    post:
+      tags:
+      - procurement_agent
+      operationId: procurement_agent__ack_supplier
+      summary: 'Procurement Agent: ack supplier'
+      description: If budget exceeded, mark PO PENDING_APPROVAL and escalate to Procurement Manager via Staff Agent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                current_on_hand:
+                  type: string
+                rop_trigger_level:
+                  type: string
+                recommended_qty:
+                  type: string
+              required:
+              - sku_id
+              - current_on_hand
+              - rop_trigger_level
+              - recommended_qty
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  po_id:
+                    type: string
+                  eta:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: procurement_agent
+      x-sla-ms: *id011
+  /forecast/run:
+    post:
+      tags:
+      - forecasting_agent
+      operationId: forecasting_agent__run_batch
+      summary: 'Forecasting Agent: run batch'
+      description: Applies promotion multipliers when promotions upcoming; provides inputs for ROP formula.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                daily_sales_90d:
+                  type: array
+                  items: &id012
+                    type: integer
+                upcoming_events:
+                  type: string
+              required:
+              - sku_id
+              - daily_sales_90d
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  action:
+                    type: string
+                  sku_id:
+                    type: string
+                  new_parameters:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: forecasting_agent
+      x-sla-ms: &id013
+        mode: batch
+  /forecast/get:
+    post:
+      tags:
+      - forecasting_agent
+      operationId: forecasting_agent__get_model
+      summary: 'Forecasting Agent: get model'
+      description: Applies promotion multipliers when promotions upcoming; provides inputs for ROP formula.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sku_id:
+                  type: string
+                daily_sales_90d:
+                  type: array
+                  items: *id012
+                upcoming_events:
+                  type: string
+              required:
+              - sku_id
+              - daily_sales_90d
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  action:
+                    type: string
+                  sku_id:
+                    type: string
+                  new_parameters:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: forecasting_agent
+      x-sla-ms: *id013
+  /analytics/report:
+    post:
+      tags:
+      - analytics_agent
+      operationId: analytics_agent__get_report
+      summary: 'Analytics Agent: get report'
+      description: Never writes to any transactional store and cannot change prices, stock or orders. Alerts are
+        delivered to the Orchestrator, which decides whether to notify staff.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                report_type:
+                  type: string
+                store_id:
+                  type: string
+                date_range:
+                  type: string
+                granularity:
+                  type: string
+              required:
+              - report_type
+              - store_id
+              - date_range
+              - granularity
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  metrics:
+                    type: string
+                  series:
+                    type: string
+                  anomalies:
+                    type: string
+                  generated_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: analytics_agent
+      x-sla-ms: &id014
+        read: 2000
+      x-error-codes: &id015
+      - INVALID_RANGE
+      - NO_DATA
+      - SYSTEM_ERROR
+  /analytics/kpis:
+    post:
+      tags:
+      - analytics_agent
+      operationId: analytics_agent__get_kpis
+      summary: 'Analytics Agent: get kpis'
+      description: Never writes to any transactional store and cannot change prices, stock or orders. Alerts are
+        delivered to the Orchestrator, which decides whether to notify staff.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                report_type:
+                  type: string
+                store_id:
+                  type: string
+                date_range:
+                  type: string
+                granularity:
+                  type: string
+              required:
+              - report_type
+              - store_id
+              - date_range
+              - granularity
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  metrics:
+                    type: string
+                  series:
+                    type: string
+                  anomalies:
+                    type: string
+                  generated_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: analytics_agent
+      x-sla-ms: *id014
+      x-error-codes: *id015
+  /analytics/anomalies:
+    post:
+      tags:
+      - analytics_agent
+      operationId: analytics_agent__get_anomalies
+      summary: 'Analytics Agent: get anomalies'
+      description: Never writes to any transactional store and cannot change prices, stock or orders. Alerts are
+        delivered to the Orchestrator, which decides whether to notify staff.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                report_type:
+                  type: string
+                store_id:
+                  type: string
+                date_range:
+                  type: string
+                granularity:
+                  type: string
+              required:
+              - report_type
+              - store_id
+              - date_range
+              - granularity
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  metrics:
+                    type: string
+                  series:
+                    type: string
+                  anomalies:
+                    type: string
+                  generated_at:
+                    type: string
+                    format: date-time
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: analytics_agent
+      x-sla-ms: *id014
+      x-error-codes: *id015
+  /audit/ingest:
+    post:
+      tags:
+      - audit_agent
+      operationId: audit_agent__ingest
+      summary: 'Audit Agent: ingest'
+      description: All agents must include trace_id and hash payload before acknowledging success. Audit entries
+        include previous_hash to create tamper-evident chain.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trace_id:
+                  type: string
+                timestamp:
+                  type: string
+                  format: date-time
+                actor_id:
+                  type: string
+                action_type:
+                  type: string
+                context:
+                  type: string
+                result_payload:
+                  type: string
+              required:
+              - trace_id
+              - timestamp
+              - actor_id
+              - action_type
+              - context
+              - result_payload
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sequence_id:
+                    type: integer
+                  prev_hash:
+                    type: string
+                  curr_hash:
+                    type: string
+                  sanitized_payload:
+                    type: string
+                  integrity_status:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: audit_agent
+      x-sla-ms: &id016
+        ack: 200
+  /audit/query:
+    post:
+      tags:
+      - audit_agent
+      operationId: audit_agent__query
+      summary: 'Audit Agent: query'
+      description: All agents must include trace_id and hash payload before acknowledging success. Audit entries
+        include previous_hash to create tamper-evident chain.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trace_id:
+                  type: string
+                timestamp:
+                  type: string
+                  format: date-time
+                actor_id:
+                  type: string
+                action_type:
+                  type: string
+                context:
+                  type: string
+                result_payload:
+                  type: string
+              required:
+              - trace_id
+              - timestamp
+              - actor_id
+              - action_type
+              - context
+              - result_payload
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sequence_id:
+                    type: integer
+                  prev_hash:
+                    type: string
+                  curr_hash:
+                    type: string
+                  sanitized_payload:
+                    type: string
+                  integrity_status:
+                    type: string
+        default:
+          description: Error (shared schema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-agent: audit_agent
+      x-sla-ms: *id016
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+      - status
+      - error_code
+      - machine_message
+      - human_message
+      - trace_id
+      - retryable
+      properties:
+        status:
+          type: string
+          enum:
+          - ERROR
+        error_code:
+          type: string
+          example: INSUFFICIENT_STOCK
+        machine_message:
+          type: string
+        human_message:
+          type: string
+        trace_id:
+          type: string
+        retryable:
+          type: boolean
+    LineItem:
+      type: object
+      required:
+      - sku
+      - qty
+      properties:
+        sku:
+          type: string
+        qty:
+          type: integer
+          minimum: 1

@@ -29,16 +29,26 @@
       "reservation_reconciliation_before_pricing": true
     },
     "dependencies": [
+      "customer_profile_agent",
       "catalog_agent",
       "inventory_agent",
       "pricing_agent",
+      "cart_agent",
       "payment_agent",
       "order_agent",
       "delivery_agent",
-      "staff_agent"
+      "returns_agent",
+      "staff_hr_agent",
+      "procurement_agent",
+      "forecasting_agent",
+      "navigation_agent"
     ],
     "sla_ms": 200,
-    "notes": "Performs the 5-stage pipeline: intake, validation, delegation, synthesis, reporting. Ensures reservation reconciliation (validate_reservations) immediately prior to monetary operations."
+    "notes": "Performs the 5-stage pipeline: intake, validation, delegation, synthesis, reporting. Ensures reservation reconciliation (validate_reservations) immediately prior to monetary operations.",
+    "event_sinks": [
+      "audit_agent",
+      "analytics_agent"
+    ]
   },
   {
     "id": "customer_profile_agent",
@@ -80,55 +90,89 @@
       "tax_code",
       "attributes"
     ],
-    "sla_ms": 200,
-    "notes": "Used by Inventory for location mapping and by Returns Agent to enforce non-returnable categories."
+    "sla_ms": 150,
+    "notes": "Used by Inventory for location mapping and by Returns Agent to enforce non-returnable categories.",
+    "inputs": [
+      "intent",
+      "query_string",
+      "user_constraints",
+      "limit",
+      "sku_id"
+    ]
   },
   {
-    "id": "inventory_agent",
-    "name": "Inventory Agent",
-    "role": "Warehouse Authority",
-    "description": "Single source of truth for on_hand, reserved, damaged counts. Handles reserve, release, commit flows atomically. Emits low-stock alerts to Procurement.",
+    "id": "cart_agent",
+    "name": "Cart Agent",
+    "role": "Session Basket",
+    "description": "Ephemeral cart stored in Redis. Links items to Inventory reservation_ids. Provides snapshot for UI but defers real pricing to Pricing Agent.",
     "endpoints": {
-      "check_availability": "/inv/check",
-      "reserve": "/inv/reserve",
-      "release": "/inv/release",
-      "commit": "/inv/commit"
+      "add_item": "/cart/add",
+      "get_cart": "/cart/get",
+      "remove_item": "/cart/remove",
+      "validate_reservations": "/cart/validate_reservations"
     },
     "inputs": [
-      "sku_id",
-      "store_id",
-      "qty",
       "session_id",
+      "sku_id",
+      "qty",
       "idempotency_key"
     ],
     "outputs": [
-      "status",
-      "available_qty",
-      "reservation_id",
-      "expires_at"
+      "cart_snapshot",
+      "reservation_ids"
     ],
-    "transactions": {
-      "reserve_atomic": true,
-      "commit_atomic": true
-    },
     "behaviors": {
-      "available_to_promise": "on_hand_total - reserved_qty - damaged_qty",
-      "reservation_ttl_seconds": 900,
-      "emit_procurement_alert_when_on_hand_leq_rop": true,
-      "store_idempotency_keys_for_days": 30
+      "reserve_on_add": true,
+      "reservation_linking": true,
+      "reconciliation_policy": "validate_reservations_before_checkout",
+      "expiry_hours": 24
+    },
+    "sla_ms": 100,
+    "notes": "Cart must call inventory.validate_reservations through Orchestrator before any price computation or payment."
+  },
+  {
+    "id": "navigation_agent",
+    "name": "Navigation Agent",
+    "role": "In-Store Wayfinding",
+    "description": "Maps SKUs to planogram locations (aisle, bay, shelf) and computes walking routes for customers and pick routes for staff. Inventory-blind: returns where a product belongs, not whether it is in stock.",
+    "endpoints": {
+      "locate_sku": "/nav/locate",
+      "find_route": "/nav/route",
+      "optimize_picklist": "/nav/picklist"
+    },
+    "inputs": [
+      "intent",
+      "target_skus",
+      "store_id",
+      "current_location",
+      "user_role",
+      "accessibility_flag"
+    ],
+    "outputs": [
+      "status",
+      "total_distance_meters",
+      "estimated_time_seconds",
+      "optimized_path",
+      "map_overlay_url"
+    ],
+    "behaviors": {
+      "inventory_blind": true,
+      "customer_routes_exclude_staff_only_zones": true,
+      "staff_routes_may_use_backroom_shortcuts": true,
+      "accessibility_route_excludes_stairs_and_narrow_aisles": true,
+      "picklist_ordering": "heavy items first, chilled and frozen items last",
+      "route_solver": "graph pathfinding with traveling-salesman heuristic for multi-item picklists"
     },
     "error_codes": [
       "NOT_FOUND",
-      "OUT_OF_STOCK",
-      "CONFLICT",
-      "RESERVATION_EXPIRED",
+      "INVALID_LOCATION",
+      "UNROUTABLE",
       "SYSTEM_ERROR"
     ],
     "sla_ms": {
-      "read": 200,
-      "write": 500
+      "read": 200
     },
-    "notes": "Supports push notifications to Cart Agent or Orchestrator on reservation expiration; provide validate_reservations(session_id) endpoint per reconciliation requirement."
+    "notes": "Read-only access to Catalog for product dimensions and handling requirements. Never calls Inventory; the Orchestrator combines location with stock status."
   },
   {
     "id": "pricing_agent",
@@ -162,34 +206,53 @@
     "notes": "Pricing Agent must be called after reservation validation and *after* Delivery Agent returns delivery_fee (so Payment amount matches). Payment Agent SHOULD validate amount against Pricing Agent snapshot (not Order Agent)."
   },
   {
-    "id": "cart_agent",
-    "name": "Cart Agent",
-    "role": "Session Basket",
-    "description": "Ephemeral cart stored in Redis. Links items to Inventory reservation_ids. Provides snapshot for UI but defers real pricing to Pricing Agent.",
+    "id": "inventory_agent",
+    "name": "Inventory Agent",
+    "role": "Warehouse Authority",
+    "description": "Single source of truth for on_hand, reserved, damaged counts. Handles reserve, release, commit flows atomically. Emits low-stock alerts to Procurement.",
     "endpoints": {
-      "add_item": "/cart/add",
-      "get_cart": "/cart/get",
-      "remove_item": "/cart/remove",
-      "validate_reservations": "/cart/validate_reservations"
+      "check_availability": "/inv/check",
+      "reserve": "/inv/reserve",
+      "release": "/inv/release",
+      "commit": "/inv/commit",
+      "validate_reservations": "/inv/validate"
     },
     "inputs": [
-      "session_id",
       "sku_id",
+      "store_id",
       "qty",
-      "idempotency_key"
-    ],
-    "outputs": [
-      "cart_snapshot",
+      "session_id",
+      "idempotency_key",
       "reservation_ids"
     ],
-    "behaviors": {
-      "reserve_on_add": true,
-      "reservation_linking": true,
-      "reconciliation_policy": "validate_reservations_before_checkout",
-      "expiry_hours": 24
+    "outputs": [
+      "status",
+      "available_qty",
+      "reservation_id",
+      "expires_at"
+    ],
+    "transactions": {
+      "reserve_atomic": true,
+      "commit_atomic": true
     },
-    "sla_ms": 100,
-    "notes": "Cart must call inventory.validate_reservations through Orchestrator before any price computation or payment."
+    "behaviors": {
+      "available_to_promise": "on_hand_total - reserved_qty - damaged_qty",
+      "reservation_ttl_seconds": 900,
+      "emit_procurement_alert_when_on_hand_leq_rop": true,
+      "store_idempotency_keys_for_days": 30
+    },
+    "error_codes": [
+      "NOT_FOUND",
+      "OUT_OF_STOCK",
+      "CONFLICT",
+      "RESERVATION_EXPIRED",
+      "SYSTEM_ERROR"
+    ],
+    "sla_ms": {
+      "read": 200,
+      "write": 500
+    },
+    "notes": "Supports push notifications to Cart Agent or Orchestrator on reservation expiration; provide validate_reservations(session_id) endpoint per reconciliation requirement."
   },
   {
     "id": "payment_agent",
@@ -204,6 +267,7 @@
     "inputs": [
       "order_id",
       "amount",
+      "price_version_id",
       "payment_token",
       "idempotency_key",
       "customer_id"
@@ -264,7 +328,10 @@
       "VALIDATION_ERROR",
       "SYSTEM_ERROR"
     ],
-    "notes": "If reservation expired between payment and order creation, return CONFLICT and instruct Orchestrator to refund via Payment Agent using idempotency_key supplied by Returns/Order flows."
+    "notes": "If reservation expired between payment and order creation, return CONFLICT and instruct Orchestrator to refund via Payment Agent using idempotency_key supplied by Returns/Order flows.",
+    "sla_ms": {
+      "write": 1000
+    }
   },
   {
     "id": "delivery_agent",
@@ -291,7 +358,7 @@
     ],
     "behaviors": {
       "max_radius_km": 15,
-      "free_delivery_threshold": 50,
+      "free_delivery_threshold": 100,
       "distance_calculation": "configurable(haversine|road_network)"
     },
     "sla_ms": 500,
@@ -351,7 +418,8 @@
       "require_on_shift": true,
       "audit_on_override": true
     },
-    "notes": "Override tokens include scope, approver_id, timestamp, and signature. All overrides are logged to Audit Agent."
+    "notes": "Override tokens include scope, approver_id, timestamp, and signature. All overrides are logged to Audit Agent.",
+    "sla_ms": 500
   },
   {
     "id": "procurement_agent",
@@ -374,10 +442,13 @@
       "status"
     ],
     "behaviors": {
-      "auto_approve_threshold": 1000,
+      "auto_approve_threshold": 5000,
       "respect_moq": true
     },
-    "notes": "If budget exceeded, mark PO PENDING_APPROVAL and escalate to Procurement Manager via Staff Agent."
+    "notes": "If budget exceeded, mark PO PENDING_APPROVAL and escalate to Procurement Manager via Staff Agent.",
+    "sla_ms": {
+      "mode": "background"
+    }
   },
   {
     "id": "forecasting_agent",
@@ -392,67 +463,20 @@
       "daily_batch_time_utc": "02:00",
       "lookback_days": 90
     },
-    "notes": "Applies promotion multipliers when promotions upcoming; provides inputs for ROP formula."
-  },
-  {
-    "id": "audit_agent",
-    "name": "Audit Agent",
-    "role": "Black Box Recorder",
-    "description": "Append-only, cryptographically chained logs of all agent interactions. Provides WORM storage for compliance and dispute resolution.",
-    "endpoints": {
-      "ingest": "/audit/ingest",
-      "query": "/audit/query"
-    },
-    "behaviors": {
-      "chain_hash_algorithm": "sha256",
-      "ack_within_ms": 200,
-      "append_only": true
-    },
-    "notes": "All agents must include trace_id and hash payload before acknowledging success. Audit entries include previous_hash to create tamper-evident chain."
-  },
-  {
-    "id": "navigation_agent",
-    "name": "Navigation Agent",
-    "role": "In-Store Wayfinding",
-    "description": "Maps SKUs to planogram locations (aisle, bay, shelf) and computes walking routes for customers and pick routes for staff. Inventory-blind: returns where a product belongs, not whether it is in stock.",
-    "endpoints": {
-      "locate_sku": "/nav/locate",
-      "find_route": "/nav/route",
-      "optimize_picklist": "/nav/picklist"
-    },
+    "notes": "Applies promotion multipliers when promotions upcoming; provides inputs for ROP formula.",
     "inputs": [
-      "intent",
-      "target_skus",
-      "store_id",
-      "current_location",
-      "user_role",
-      "accessibility_flag"
+      "sku_id",
+      "daily_sales_90d",
+      "upcoming_events"
     ],
     "outputs": [
-      "status",
-      "total_distance_meters",
-      "estimated_time_seconds",
-      "optimized_path",
-      "map_overlay_url"
-    ],
-    "behaviors": {
-      "inventory_blind": true,
-      "customer_routes_exclude_staff_only_zones": true,
-      "staff_routes_may_use_backroom_shortcuts": true,
-      "accessibility_route_excludes_stairs_and_narrow_aisles": true,
-      "picklist_ordering": "heavy items first, chilled and frozen items last",
-      "route_solver": "graph pathfinding with traveling-salesman heuristic for multi-item picklists"
-    },
-    "error_codes": [
-      "NOT_FOUND",
-      "INVALID_LOCATION",
-      "UNROUTABLE",
-      "SYSTEM_ERROR"
+      "action",
+      "sku_id",
+      "new_parameters"
     ],
     "sla_ms": {
-      "read": 200
-    },
-    "notes": "Read-only access to Catalog for product dimensions and handling requirements. Never calls Inventory; the Orchestrator combines location with stock status."
+      "mode": "batch"
+    }
   },
   {
     "id": "analytics_agent",
@@ -493,5 +517,39 @@
       "read": 2000
     },
     "notes": "Never writes to any transactional store and cannot change prices, stock or orders. Alerts are delivered to the Orchestrator, which decides whether to notify staff."
+  },
+  {
+    "id": "audit_agent",
+    "name": "Audit Agent",
+    "role": "Black Box Recorder",
+    "description": "Append-only, cryptographically chained logs of all agent interactions. Provides WORM storage for compliance and dispute resolution.",
+    "endpoints": {
+      "ingest": "/audit/ingest",
+      "query": "/audit/query"
+    },
+    "behaviors": {
+      "chain_hash_algorithm": "sha256",
+      "ack_within_ms": 200,
+      "append_only": true
+    },
+    "notes": "All agents must include trace_id and hash payload before acknowledging success. Audit entries include previous_hash to create tamper-evident chain.",
+    "inputs": [
+      "trace_id",
+      "timestamp",
+      "actor_id",
+      "action_type",
+      "context",
+      "result_payload"
+    ],
+    "outputs": [
+      "sequence_id",
+      "prev_hash",
+      "curr_hash",
+      "sanitized_payload",
+      "integrity_status"
+    ],
+    "sla_ms": {
+      "ack": 200
+    }
   }
 ]
